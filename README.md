@@ -12,7 +12,7 @@ the optimizer, and evaluation. It runs on a CPU in a few minutes.
 ## Roadmap
 
 - [x] Project setup, data loading, sample visualization
-- [ ] CNN model
+- [x] CNN model
 - [ ] Training loop (cross-entropy loss, Adam) and evaluation on the test set
 - [ ] Training curves (loss and accuracy)
 - [ ] Visualizing learned first-layer filters
