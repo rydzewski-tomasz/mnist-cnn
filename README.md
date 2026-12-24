@@ -1,0 +1,51 @@
+# mnist-cnn
+
+A small convolutional neural network (CNN) that recognizes handwritten digits from the
+[MNIST](https://en.wikipedia.org/wiki/MNIST_database) dataset, written from scratch in PyTorch.
+
+The goal is not a state-of-the-art score but a clear, readable training loop that shows every
+moving part of supervised deep learning: data loading, the model, the loss, backpropagation,
+the optimizer, and evaluation. It runs on a CPU in a few minutes.
+
+> **Status:** work in progress.
+
+## Roadmap
+
+- [x] Project setup, data loading, sample visualization
+- [ ] CNN model
+- [ ] Training loop (cross-entropy loss, Adam) and evaluation on the test set
+- [ ] Training curves (loss and accuracy)
+- [ ] Visualizing learned first-layer filters
+- [ ] Experiment: Adam vs. plain SGD
+- [ ] Tests and CI
+
+## Setup
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.11. PyTorch is installed as a CPU-only build.
+
+```bash
+uv sync
+```
+
+## Usage
+
+Download MNIST (~11 MB, first run only), print dataset facts and save a grid of sample digits
+to `outputs/samples.png`:
+
+```bash
+uv run python scripts/show_samples.py
+```
+
+## Project structure
+
+```
+src/mnist_cnn/   library code (data loading, model, training)
+scripts/         command-line entry points
+tests/           unit tests
+data/            downloaded dataset (git-ignored)
+outputs/         generated images and checkpoints (git-ignored)
+```
+
+## License
+
+[MIT](LICENSE)

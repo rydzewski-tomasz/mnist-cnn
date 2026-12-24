@@ -1,0 +1,45 @@
+[project]
+name = "mnist-cnn"
+version = "0.1.0"
+description = "A small convolutional neural network for handwritten digit recognition (MNIST), built step by step in PyTorch."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tomasz Rydzewski" }]
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "matplotlib>=3.8",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+lint = ["ruff>=0.6"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+# CPU-only PyTorch wheels (no CUDA packages).
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
