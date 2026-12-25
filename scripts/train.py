@@ -1,6 +1,7 @@
-"""Train the digit classifier and report its accuracy on the test set."""
+"""Train the digit classifier, report its test accuracy and plot the training curves."""
 
 import time
+from pathlib import Path
 
 import torch
 from torch import nn
@@ -8,12 +9,14 @@ from torch.utils.data import DataLoader
 
 from mnist_cnn.data import get_datasets
 from mnist_cnn.model import DigitCNN
+from mnist_cnn.plots import save_training_curves
 from mnist_cnn.train import evaluate, train_one_epoch
 
 SEED = 0
 BATCH_SIZE = 64
 EPOCHS = 3
 LEARNING_RATE = 0.001
+CURVES_PATH = Path("outputs/training_curves.png")
 
 
 def main() -> None:
@@ -27,14 +30,24 @@ def main() -> None:
     loss_fn = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
-    print(f"Before training: test accuracy {evaluate(model, test_loader):.2%}")
+    batch_losses = []
+    accuracies = [evaluate(model, test_loader)]
+    print(f"Before training: test accuracy {accuracies[0]:.2%}")
     for epoch in range(1, EPOCHS + 1):
         print(f"Epoch {epoch}/{EPOCHS}")
         start = time.perf_counter()
-        average_loss = train_one_epoch(model, train_loader, loss_fn, optimizer)
+        epoch_losses = train_one_epoch(model, train_loader, loss_fn, optimizer)
         seconds = time.perf_counter() - start
-        accuracy = evaluate(model, test_loader)
-        print(f"  average loss {average_loss:.3f}, test accuracy {accuracy:.2%} ({seconds:.0f} s)")
+        batch_losses += epoch_losses
+        accuracies.append(evaluate(model, test_loader))
+        average_loss = sum(epoch_losses) / len(epoch_losses)
+        print(
+            f"  average loss {average_loss:.3f}, "
+            f"test accuracy {accuracies[-1]:.2%} ({seconds:.0f} s)"
+        )
+
+    save_training_curves(batch_losses, accuracies, CURVES_PATH)
+    print(f"saved: {CURVES_PATH}")
 
 
 if __name__ == "__main__":

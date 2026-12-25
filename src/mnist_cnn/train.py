@@ -12,13 +12,13 @@ def train_one_epoch(
     loader: DataLoader,
     loss_fn: nn.Module,
     optimizer: torch.optim.Optimizer,
-) -> float:
+) -> list[float]:
     """Go through the training set once, updating the weights after every batch.
 
-    Returns the average loss per batch.
+    Returns the loss of every batch, in order.
     """
     model.train()
-    total_loss = 0.0
+    batch_losses = []
     for batch_number, (images, labels) in enumerate(loader, start=1):
         logits = model(images)  # forward pass: images -> 10 scores per image
         loss = loss_fn(logits, labels)  # one number: how wrong the batch was
@@ -27,10 +27,10 @@ def train_one_epoch(
         loss.backward()  # backward pass: compute a gradient for every weight
         optimizer.step()  # update all weights using their gradients
 
-        total_loss += loss.item()
+        batch_losses.append(loss.item())
         if batch_number == 1 or batch_number % LOG_EVERY == 0:
             print(f"  batch {batch_number:4d}/{len(loader)}  loss {loss.item():.3f}")
-    return total_loss / len(loader)
+    return batch_losses
 
 
 @torch.no_grad()  # no learning here, so PyTorch can skip tracking gradients
