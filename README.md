@@ -145,9 +145,15 @@ zeros. A zero output also means a zero gradient, so training has little chance t
 Others look redundant: filters 3, 6 and 16 have mostly positive weights and produce almost the same
 picture.
 
-**This raises a question: does the first layer need 16 filters at all?** Removing a filter from a
-trained network is not the same as training without it, so the next step is to train networks with
-different numbers and sizes of filters and compare them.
+The second layer has the same problem. Its filters combine 16 feature maps, so instead of weights
+the figure shows the pieces of test images that excite each filter the most. Filters 17, 24 and 25
+did not respond to any of the 10,000 test images:
+
+![Image pieces that excite each second-layer filter; filters 17, 24 and 25 are never active](docs/second_layer.png)
+
+**This raises a question: does the network need 16 and 32 filters at all?** Removing a filter from
+a trained network is not the same as training without it, so the next step is to train networks
+with different numbers and sizes of filters and compare them.
 
 ## Experiment: Adam vs. plain SGD
 
