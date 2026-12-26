@@ -17,6 +17,7 @@ BATCH_SIZE = 64
 EPOCHS = 3
 LEARNING_RATE = 0.001
 CURVES_PATH = Path("outputs/training_curves.png")
+MODEL_PATH = Path("outputs/model.pt")
 
 
 def main() -> None:
@@ -47,7 +48,8 @@ def main() -> None:
         )
 
     save_training_curves(batch_losses, accuracies, CURVES_PATH)
-    print(f"saved: {CURVES_PATH}")
+    torch.save(model.state_dict(), MODEL_PATH)  # only the weights, not the code
+    print(f"saved: {CURVES_PATH}, {MODEL_PATH}")
 
 
 if __name__ == "__main__":

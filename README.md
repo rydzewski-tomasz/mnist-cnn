@@ -15,7 +15,7 @@ the optimizer, and evaluation. It runs on a CPU in a few minutes.
 - [x] CNN model
 - [x] Training loop (cross-entropy loss, Adam) and evaluation on the test set
 - [x] Training curves (loss and accuracy)
-- [ ] Visualizing learned first-layer filters
+- [x] Visualizing learned first-layer filters
 - [ ] Experiment: Adam vs. plain SGD
 - [ ] Tests and CI
 
@@ -41,6 +41,13 @@ the loss and accuracy plots to `outputs/training_curves.png`:
 
 ```bash
 uv run python scripts/train.py
+```
+
+Draw the learned first-layer filters and their responses to a few digits (`outputs/filters.png`,
+`outputs/filters/`):
+
+```bash
+uv run python scripts/show_filters.py
 ```
 
 ## Project structure

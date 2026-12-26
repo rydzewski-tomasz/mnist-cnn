@@ -1,7 +1,9 @@
-"""Plots of the training progress."""
+"""Plots of the training progress and of what the network has learned."""
 
 from pathlib import Path
 
+import torch
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 LINE = "#257de0"
@@ -74,3 +76,83 @@ def save_training_curves(batch_losses: list[float], accuracies: list[float], pat
 
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
+
+
+def draw_filter(ax: Axes, weights: torch.Tensor, limit: float) -> None:
+    """Draw filter weights as colored squares: red is positive, blue is negative."""
+    ax.imshow(weights, cmap="RdBu_r", vmin=-limit, vmax=limit)
+    ax.axis("off")
+    for y in range(weights.shape[0]):
+        for x in range(weights.shape[1]):
+            value = weights[y, x].item()
+            color = "white" if abs(value) > 0.6 * limit else "#191919"
+            ax.text(x, y, f"{value:.1f}", ha="center", va="center", fontsize=8, color=color)
+
+
+def save_filters(
+    filters: torch.Tensor, image: torch.Tensor, feature_maps: torch.Tensor, path: Path
+) -> None:
+    """Save a figure pairing every first-layer filter with its response to one image.
+
+    filters: (count, 3, 3), image: (28, 28), feature_maps: (count, 26, 26), after ReLU.
+    """
+    columns = 8
+    rows = -(-len(filters) // columns)  # division rounded up
+    fig = Figure(figsize=(13, 3.4 * rows), layout="constrained")
+    image_part, grid_part = fig.subfigures(1, 2, width_ratios=[1.6, columns])
+
+    image_ax = image_part.subplots()
+    image_ax.imshow(image, cmap="gray")
+    image_ax.set_title("input image", color=TEXT)
+    image_ax.axis("off")
+
+    # One scale for all filters and one for all maps, so that they can be compared.
+    weight_limit = filters.abs().max().item()
+    response_limit = feature_maps.max().item()
+    axes = grid_part.subplots(2 * rows, columns)
+    for ax in axes.flat:
+        ax.axis("off")
+    for i, (weights, feature_map) in enumerate(zip(filters, feature_maps)):
+        row, column = divmod(i, columns)
+        filter_ax, map_ax = axes[2 * row, column], axes[2 * row + 1, column]
+        draw_filter(filter_ax, weights, weight_limit)
+        filter_ax.set_title(f"filter {i + 1}", color=TEXT)
+        map_ax.imshow(feature_map, cmap="gray", vmin=0, vmax=response_limit)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=130)
+
+
+def save_filter_responses(
+    title: str,
+    weights: torch.Tensor,
+    images: torch.Tensor,
+    feature_maps: torch.Tensor,
+    weight_limit: float,
+    response_limit: float,
+    path: Path,
+) -> None:
+    """Save a figure with one filter and its responses to several images.
+
+    weights: (3, 3), images: (count, 28, 28), feature_maps: (count, 26, 26), after ReLU.
+    The limits set the color scales; pass the same ones for every filter to compare figures.
+    """
+    count = len(images)
+    fig = Figure(figsize=(2.4 + 1.7 * count, 4.2), layout="constrained")
+    filter_part, grid_part = fig.subfigures(1, 2, width_ratios=[2.4, 1.7 * count])
+
+    filter_ax = filter_part.subplots()
+    draw_filter(filter_ax, weights, weight_limit)
+    filter_ax.set_title(title, color=TEXT)
+
+    axes = grid_part.subplots(2, count, squeeze=False)
+    for column, (image, feature_map) in enumerate(zip(images, feature_maps)):
+        image_ax, map_ax = axes[:, column]
+        image_ax.imshow(image, cmap="gray", vmin=0, vmax=1)
+        map_ax.imshow(feature_map, cmap="gray", vmin=0, vmax=response_limit)
+        map_ax.set_title(f"max {feature_map.max().item():.2f}", color=TEXT, fontsize=10)
+        image_ax.axis("off")
+        map_ax.axis("off")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=130)
