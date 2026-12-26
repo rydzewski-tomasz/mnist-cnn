@@ -156,3 +156,32 @@ def save_filter_responses(
 
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=130)
+
+
+def save_loss_comparison(
+    batch_losses: dict[str, list[float]], colors: dict[str, str], path: Path
+) -> None:
+    """Save a figure with one smoothed training loss line per run. Keys are run names."""
+    fig = Figure(figsize=(9, 5), layout="constrained")
+    ax = fig.subplots()
+    for name, losses in batch_losses.items():
+        ax.plot(
+            range(1, len(losses) + 1),
+            moving_average(losses, SMOOTHING_WINDOW),
+            color=colors[name],
+            linewidth=2,
+            label=name,
+        )
+    ax.set_title(f"Training loss (average of last {SMOOTHING_WINDOW} batches)", loc="left")
+    ax.set_xlabel("batch", color=TEXT)
+    ax.set_ylabel("cross-entropy loss", color=TEXT)
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(colors=TEXT, length=0)
+    ax.legend(frameon=False, labelcolor=TEXT)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)

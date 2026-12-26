@@ -16,7 +16,7 @@ the optimizer, and evaluation. It runs on a CPU in a few minutes.
 - [x] Training loop (cross-entropy loss, Adam) and evaluation on the test set
 - [x] Training curves (loss and accuracy)
 - [x] Visualizing learned first-layer filters
-- [ ] Experiment: Adam vs. plain SGD
+- [x] Experiment: Adam vs. plain SGD
 - [ ] Tests and CI
 
 ## Setup
@@ -49,6 +49,24 @@ Draw the learned first-layer filters and their responses to a few digits (`outpu
 ```bash
 uv run python scripts/show_filters.py
 ```
+
+## Experiment: Adam vs. plain SGD
+
+```bash
+uv run python scripts/compare_optimizers.py
+```
+
+Accuracy on 10,000 validation images held out from the training set. Every run starts from the
+same weights and sees the same batches (one seed, so differences of a few images are noise):
+
+| Optimizer | Learning rate | Epoch 1 | Epoch 2 | Epoch 3 |
+|---|---|---|---|---|
+| Adam | 0.001 | 96.77% | 97.94% | 97.82% |
+| SGD | 0.001 | 32.66% | 65.26% | 74.35% |
+| SGD | 0.01 | 88.24% | 92.96% | 94.99% |
+| SGD | 0.1 | 95.50% | 97.58% | 97.86% |
+
+SGD matches Adam here, but only with a well-chosen learning rate.
 
 ## Project structure
 
