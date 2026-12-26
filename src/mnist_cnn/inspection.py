@@ -65,7 +65,7 @@ def trace_signal(model: DigitCNN, image: torch.Tensor) -> SignalTrace:
 
     peaks = []
     first_to_second = []
-    for second_map, weights in zip(second_maps, model.layers[3].weight):
+    for second_map, weights in zip(second_maps, model.layers[3].weight, strict=True):
         row, column = divmod(second_map.argmax().item(), second_map.shape[1])
         window = first_pooled[:, row : row + 3, column : column + 3]
         peaks.append((row, column))

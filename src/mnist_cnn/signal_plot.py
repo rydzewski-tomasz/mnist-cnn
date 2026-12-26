@@ -52,8 +52,8 @@ def save_signal_flow(
         ax.spines[:].set_visible(False)
         return ax
 
-    first_y = dict(zip(first, spread(FIRST_SHOWN, 1.28)))
-    second_y = dict(zip(second, spread(SECOND_SHOWN, 1.54)))
+    first_y = dict(zip(first, spread(FIRST_SHOWN, 1.28), strict=True))
+    second_y = dict(zip(second, spread(SECOND_SHOWN, 1.54), strict=True))
     digit_y = spread(len(trace.scores), 0.74)
 
     headers = [
@@ -169,7 +169,7 @@ def draw_scores(canvas: Axes, trace: SignalTrace, digit_y: list[float]) -> None:
     scale = (right - left) / (high - low)
     zero = left - low * scale
     canvas.plot([zero, zero], [digit_y[-1] - 0.3, digit_y[0] + 0.3], color=BAR_LIGHT, linewidth=1)
-    for digit, (score, y) in enumerate(zip(scores, digit_y)):
+    for digit, (score, y) in enumerate(zip(scores, digit_y, strict=True)):
         chosen = digit == trace.prediction
         canvas.add_patch(
             Rectangle((zero, y - 0.13), score * scale, 0.26, color=BAR if chosen else BAR_LIGHT)

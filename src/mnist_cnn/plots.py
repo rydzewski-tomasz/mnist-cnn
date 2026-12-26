@@ -50,7 +50,7 @@ def save_training_curves(batch_losses: list[float], accuracies: list[float], pat
     epochs = range(len(accuracies))
     percentages = [100 * accuracy for accuracy in accuracies]
     accuracy_ax.plot(epochs, percentages, color=LINE, linewidth=2, marker="o", markersize=8)
-    for epoch, percentage in zip(epochs, percentages):
+    for epoch, percentage in zip(epochs, percentages, strict=True):
         accuracy_ax.annotate(
             f"{percentage:.1f}%",
             (epoch, percentage),
@@ -115,7 +115,7 @@ def save_filters(
     axes = grid_part.subplots(2 * rows, columns)
     for ax in axes.flat:
         ax.axis("off")
-    for i, (weights, feature_map) in enumerate(zip(filters, feature_maps)):
+    for i, (weights, feature_map) in enumerate(zip(filters, feature_maps, strict=True)):
         row, column = divmod(i, columns)
         filter_ax, map_ax = axes[2 * row, column], axes[2 * row + 1, column]
         draw_filter(filter_ax, weights, weight_limit)
@@ -149,7 +149,7 @@ def save_filter_responses(
     filter_ax.set_title(title, color=TEXT)
 
     axes = grid_part.subplots(2, count, squeeze=False)
-    for column, (image, feature_map) in enumerate(zip(images, feature_maps)):
+    for column, (image, feature_map) in enumerate(zip(images, feature_maps, strict=True)):
         image_ax, map_ax = axes[:, column]
         image_ax.imshow(image, cmap="gray", vmin=0, vmax=1)
         map_ax.imshow(feature_map, cmap="gray", vmin=0, vmax=response_limit)
@@ -204,7 +204,7 @@ def save_top_patches(patches: torch.Tensor, responses: torch.Tensor, path: Path)
         ax.axis("off")
 
     colors = matplotlib.colormaps["gray"].with_extremes(bad=LINE_LIGHT)
-    for i, (ax, filter_patches) in enumerate(zip(axes.flat, patches)):
+    for i, (ax, filter_patches) in enumerate(zip(axes.flat, patches, strict=True)):
         response = responses[i].item()
         label = f"max {response:.1f}" if response > 0 else "never active"
         ax.set_title(f"filter {i + 1}, {label}", color=TEXT, fontsize=9, loc="left")

@@ -21,7 +21,7 @@ the optimizer, and evaluation. It runs on a CPU in a few minutes.
 - [x] Training curves (loss and accuracy)
 - [x] Visualizing learned first-layer filters
 - [x] Experiment: Adam vs. plain SGD
-- [ ] Tests and CI
+- [x] Tests and CI
 
 ## Setup
 
@@ -60,6 +60,14 @@ digits through the whole network as in the figure above (`outputs/signal/`):
 ```bash
 uv run python scripts/show_second_layer.py
 uv run python scripts/show_signal.py
+```
+
+## Development
+
+```bash
+uv run pytest
+uv run --group lint ruff check
+uv run --group lint ruff format
 ```
 
 ## Experiment: Adam vs. plain SGD
