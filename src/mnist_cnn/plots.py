@@ -1,10 +1,13 @@
 """Plots of the training progress and of what the network has learned."""
 
+import math
 from pathlib import Path
 
+import matplotlib
 import torch
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from torch import nn
 
 LINE = "#257de0"
 LINE_LIGHT = "#b7d3f6"
@@ -185,3 +188,32 @@ def save_loss_comparison(
 
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
+
+
+def save_top_patches(patches: torch.Tensor, responses: torch.Tensor, path: Path) -> None:
+    """Save a figure with the image patches that excite each filter the most.
+
+    patches: (filters, patches per filter, height, width), strongest patch first.
+    responses: (filters,), the strongest response of each filter.
+    """
+    columns = 4
+    rows = -(-len(patches) // columns)  # division rounded up
+    fig = Figure(figsize=(3.4 * columns, 0.85 * rows), layout="constrained")
+    axes = fig.subplots(rows, columns)
+    for ax in axes.flat:
+        ax.axis("off")
+
+    colors = matplotlib.colormaps["gray"].with_extremes(bad=LINE_LIGHT)
+    for i, (ax, filter_patches) in enumerate(zip(axes.flat, patches)):
+        response = responses[i].item()
+        label = f"max {response:.1f}" if response > 0 else "never active"
+        ax.set_title(f"filter {i + 1}, {label}", color=TEXT, fontsize=9, loc="left")
+        # Frame every patch with NaN pixels, drawn in the "bad" color.
+        framed = nn.functional.pad(filter_patches, (0, 1, 1, 1), value=math.nan)
+        strip = nn.functional.pad(torch.cat(list(framed), dim=1), (1, 0), value=math.nan)
+        if response == 0:
+            strip = torch.full_like(strip, 0.9)  # there is nothing meaningful to show
+        ax.imshow(strip, cmap=colors, vmin=0, vmax=1, interpolation="nearest")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=130)

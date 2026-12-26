@@ -7,6 +7,10 @@ The goal is not a state-of-the-art score but a clear, readable training loop tha
 moving part of supervised deep learning: data loading, the model, the loss, backpropagation,
 the optimizer, and evaluation. It runs on a CPU in a few minutes.
 
+![A handwritten 7 followed through both convolutional layers to the final scores](docs/signal_7.png)
+
+*What the trained network does with a 7: edges, then strokes and arcs, then votes for each digit.*
+
 > **Status:** work in progress.
 
 ## Roadmap
@@ -50,6 +54,14 @@ Draw the learned first-layer filters and their responses to a few digits (`outpu
 uv run python scripts/show_filters.py
 ```
 
+Show which image pieces excite the second-layer filters (`outputs/second_layer.png`), and follow
+digits through the whole network as in the figure above (`outputs/signal/`):
+
+```bash
+uv run python scripts/show_second_layer.py
+uv run python scripts/show_signal.py
+```
+
 ## Experiment: Adam vs. plain SGD
 
 ```bash
@@ -73,6 +85,7 @@ SGD matches Adam here, but only with a well-chosen learning rate.
 ```
 src/mnist_cnn/   library code (data loading, model, training)
 scripts/         command-line entry points
+docs/            images used in this README
 tests/           unit tests
 data/            downloaded dataset (git-ignored)
 outputs/         generated images and checkpoints (git-ignored)
