@@ -119,7 +119,8 @@ def save_filters(
         row, column = divmod(i, columns)
         filter_ax, map_ax = axes[2 * row, column], axes[2 * row + 1, column]
         draw_filter(filter_ax, weights, weight_limit)
-        filter_ax.set_title(f"filter {i + 1}", color=TEXT)
+        silent = feature_map.max().item() == 0
+        filter_ax.set_title(f"filter {i + 1}" + (" (silent)" if silent else ""), color=TEXT)
         map_ax.imshow(feature_map, cmap="gray", vmin=0, vmax=response_limit)
 
     path.parent.mkdir(parents=True, exist_ok=True)
