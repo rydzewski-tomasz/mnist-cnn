@@ -218,3 +218,21 @@ def save_top_patches(patches: torch.Tensor, responses: torch.Tensor, path: Path)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=130)
+
+
+def save_mistakes(images: torch.Tensor, captions: list[str], path: Path) -> None:
+    """Save a grid of misclassified digits. images: (count, 28, 28), one caption per image."""
+    columns = 14
+    rows = -(-len(images) // columns)  # division rounded up
+    fig = Figure(figsize=(0.95 * columns, 1.15 * rows), layout="constrained")
+    axes = fig.subplots(rows, columns, squeeze=False)
+    for ax in axes.flat:
+        ax.axis("off")
+    for ax, image, caption in zip(
+        axes.flat, images, captions, strict=False
+    ):  # some axes stay empty
+        ax.imshow(image, cmap="gray", vmin=0, vmax=1)
+        ax.set_title(caption, color=TEXT, fontsize=10)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=130)

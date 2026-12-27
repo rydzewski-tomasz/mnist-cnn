@@ -7,6 +7,9 @@ The goal is not a state-of-the-art score but a clear, readable training loop tha
 moving part of supervised deep learning: data loading, the model, the loss, backpropagation,
 the optimizer, and evaluation. It runs on a CPU in a few minutes.
 
+**Result: 99.18% accuracy on the test set** (82 mistakes in 10,000 images) after 8 epochs, about
+4 minutes of training on a laptop CPU. See [the final network](#the-final-network).
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.11. PyTorch is installed as a CPU-only build.
@@ -50,6 +53,14 @@ Switch off first-layer filters one at a time and measure the accuracy without ea
 
 ```bash
 uv run python scripts/ablate_filters.py
+```
+
+Train the final network, which combines the best settings from the studies below, and draw its
+mistakes (`outputs/mistakes.png`):
+
+```bash
+uv run python scripts/train_final.py
+uv run python scripts/show_mistakes.py
 ```
 
 ## Development
@@ -242,8 +253,56 @@ that network (784 pixels, 16 neurons, 10 scores) has no convolutions at all.
 - **The winner is not certain.** 5x5 + 5x5 beats 5x5 + 3x3 by 0.13 points, while the uncertainty of
   that difference is about 0.08.
 
-The other sections of this README use the network with 16 + 32 filters of size 3x3: it is easier to
-look inside, and 98% is enough for that purpose.
+Apart from the final network below, this README uses 16 + 32 filters of size 3x3: such a network is
+easier to look inside, and 98% is enough for that purpose.
+
+## The final network
+
+The last step combines the best settings from both studies: 32 + 64 filters of size 5x5 (68,106
+parameters). One question remained: how long to train it?
+
+```bash
+uv run python scripts/choose_epochs.py
+```
+
+Mean of 3 runs on the validation set (selected epochs):
+
+| Epoch | Training loss | Validation accuracy |
+|---|---|---|
+| 1 | 0.178 | 98.10% |
+| 2 | 0.052 | 98.50% |
+| 3 | 0.037 | 98.62% |
+| 4 | 0.028 | 98.93% |
+| 6 | 0.017 | 98.90% |
+| 8 | 0.012 | 98.98% |
+| 10 | 0.009 | 98.91% |
+| 12 | 0.007 | 99.04% |
+| 15 | 0.005 | 99.07% |
+
+From epoch 8 on, the accuracy only moves up and down between 98.8% and 99.1%, although the training
+loss keeps falling: the network learns the training images better, but not new digits. So the final
+network was trained for 8 epochs, this time on all 60,000 training images, and measured **once** on
+the test set:
+
+| | Baseline | Final network |
+|---|---|---|
+| Filters | 16 + 32, 3x3 | 32 + 64, 5x5 |
+| Parameters | 12,810 | 68,106 |
+| Epochs | 3 | 8 |
+| Test accuracy | 98.11% | **99.18%** |
+| Mistakes in 10,000 images | 189 | **82** |
+
+All settings were chosen on the validation set, never on the test set, so this is an honest estimate
+for digits the network has not seen. With 10,000 images, chance alone can move it by about 0.1
+points.
+
+These are all 82 mistakes, the most confident ones first ("6 → 1" is a 6 taken for a 1):
+
+![All 82 misclassified test digits](docs/mistakes.png)
+
+Some are hard to read even for a person, others are clear and simply missed. The most common
+confusions are 5 taken for 3 (7 times), 9 for 4 and 6 for 5 (6 times each). In 13 cases the network
+was more than 99% sure.
 
 ## Experiment: Adam vs. plain SGD
 
