@@ -1,14 +1,19 @@
 """Train networks with different numbers of filters and compare them.
 
-Only one layer changes at a time. Every variant is trained several times from different random
-weights, because a single run cannot tell a better network from a lucky start.
+Only one layer changes at a time, except for the largest network, where both are doubled.
+Every variant is trained several times from different random weights, because a single run cannot
+tell a better network from a lucky start.
 Accuracy is measured on 10,000 validation images held out from the training set.
+
+Results are saved after every run, and runs that are already in the results file are skipped,
+so the study can be interrupted and continued. Delete the file to start over.
 
 Usage:
     uv run python scripts/study_filter_counts.py
 """
 
 import json
+import statistics
 from pathlib import Path
 
 import torch
@@ -20,7 +25,7 @@ from mnist_cnn.model import DigitCNN
 from mnist_cnn.train import fit
 
 SPLIT_SEED = 0
-SEEDS = [0, 1, 2]
+SEEDS = range(10)
 BATCH_SIZE = 64
 EPOCHS = 3
 LEARNING_RATE = 0.001
@@ -28,7 +33,7 @@ VALIDATION_SIZE = 10_000
 RESULTS_PATH = Path("outputs/filter_counts.json")
 
 # (filters in the first layer, filters in the second layer)
-VARIANTS = [(4, 32), (8, 32), (16, 32), (32, 32), (16, 8), (16, 16), (16, 64)]
+VARIANTS = [(4, 32), (8, 32), (16, 32), (32, 32), (16, 8), (16, 16), (16, 64), (32, 64)]
 
 
 @torch.no_grad()
@@ -51,9 +56,13 @@ def main() -> None:
     validation_loader = DataLoader(validation_set, batch_size=1000)
     validation_images = torch.cat([images for images, _ in validation_loader])
 
-    results = []
+    results = json.loads(RESULTS_PATH.read_text()) if RESULTS_PATH.exists() else []
+    done = {(r["first_filters"], r["second_filters"], r["seed"]) for r in results}
+    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     for first_filters, second_filters in VARIANTS:
         for seed in SEEDS:
+            if (first_filters, second_filters, seed) in done:
+                continue
             print(f"\n=== {first_filters} + {second_filters} filters, seed {seed} ===")
             torch.manual_seed(seed)
             model = DigitCNN(first_filters, second_filters)
@@ -74,11 +83,9 @@ def main() -> None:
                     "second_dead": second_dead,
                 }
             )
+            RESULTS_PATH.write_text(json.dumps(results, indent=2))
 
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text(json.dumps(results, indent=2))
-
-    print("\nfilters  parameters  mean accuracy  (min - max)        dead filters per run")
+    print("\nfilters  parameters  runs    mean  spread  (min - max)        mean dead filters")
     for first_filters, second_filters in VARIANTS:
         runs = [
             r
@@ -86,11 +93,13 @@ def main() -> None:
             if (r["first_filters"], r["second_filters"]) == (first_filters, second_filters)
         ]
         accuracies = [r["accuracy"] for r in runs]
-        dead = ", ".join(f"{r['first_dead']}+{r['second_dead']}" for r in runs)
+        first_dead = statistics.mean(r["first_dead"] for r in runs)
+        second_dead = statistics.mean(r["second_dead"] for r in runs)
         print(
             f"{first_filters:2d} + {second_filters:2d}  {runs[0]['parameters']:10,}  "
-            f"{sum(accuracies) / len(accuracies):13.2%}  "
-            f"({min(accuracies):.2%} - {max(accuracies):.2%})  {dead}"
+            f"{len(runs):4d}  "
+            f"{statistics.mean(accuracies):.2%}  {statistics.stdev(accuracies):6.2%}  "
+            f"({min(accuracies):.2%} - {max(accuracies):.2%})  {first_dead:.1f} + {second_dead:.1f}"
         )
     print(f"saved: {RESULTS_PATH}")
 

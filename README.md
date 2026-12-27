@@ -24,7 +24,7 @@ to `outputs/samples.png`:
 uv run python scripts/show_samples.py
 ```
 
-Train the network for 3 epochs (under a minute on an 8-core CPU, about 98% test accuracy) and save
+Train the network for 3 epochs (under a minute on a laptop CPU, about 98% test accuracy) and save
 the loss and accuracy plots to `outputs/training_curves.png`:
 
 ```bash
@@ -152,8 +152,56 @@ did not respond to any of the 10,000 test images:
 ![Image pieces that excite each second-layer filter; filters 17, 24 and 25 are never active](docs/second_layer.png)
 
 **This raises a question: does the network need 16 and 32 filters at all?** Removing a filter from
-a trained network is not the same as training without it, so the next step is to train networks
-with different numbers and sizes of filters and compare them.
+a trained network is not the same as training without it, so the next section compares networks
+trained from scratch with different numbers of filters.
+
+## Study: how many filters are needed?
+
+```bash
+uv run python scripts/study_filter_counts.py  # 80 training runs, about 40 minutes
+uv run python scripts/measure_speed.py
+```
+
+Eight networks, each trained 10 times from different random weights (3 epochs, 50,000 training
+images). "16 + 32" means 16 filters in the first layer and 32 in the second. Accuracy is measured on
+10,000 validation images held out from the training set, and spread is the standard deviation
+between runs:
+
+| Filters | Parameters | Mean accuracy | Spread | Min - max | Dead filters (mean) | One epoch | One image |
+|---|---|---|---|---|---|---|---|
+| 16 + 8 | 3,330 | 96.97% | 0.27% | 96.57 - 97.39% | 0.9 + 0.3 | 11 s | 0.12 ms |
+| 4 + 32 | 9,234 | 97.60% | 0.19% | 97.24 - 97.84% | 0.1 + 1.1 | 9 s | 0.11 ms |
+| 16 + 16 | 6,490 | 97.75% | 0.17% | 97.51 - 97.97% | 1.0 + 1.1 | 10 s | 0.14 ms |
+| 8 + 32 | 10,426 | 97.87% | 0.11% | 97.70 - 98.04% | 0.3 + 1.5 | 8 s | 0.11 ms |
+| 16 + 32 (baseline) | 12,810 | 98.11% | 0.22% | 97.69 - 98.38% | 0.6 + 2.6 | 10 s | 0.12 ms |
+| 32 + 32 | 17,578 | 98.32% | 0.11% | 98.10 - 98.52% | 0.5 + 4.6 | 15 s | 0.15 ms |
+| 16 + 64 | 25,450 | 98.34% | 0.13% | 98.15 - 98.50% | 0.7 + 4.1 | 13 s | 0.13 ms |
+| **32 + 64** | 34,826 | **98.60%** | 0.12% | 98.37 - 98.71% | 0.5 + 7.9 | 19 s | 0.17 ms |
+
+Times come from a laptop CPU that was also doing other work. They are approximate: differences of
+1-3 seconds between the smaller networks are noise.
+
+**What the results say:**
+
+- **The baseline is not too big.** Every doubling of either layer improved the accuracy, up to the
+  largest network tested, so the best size may lie even further.
+- **Gains from both layers add up.** Doubling the first layer gives +0.21 points, doubling the
+  second +0.23, and doubling both +0.49. That is about a quarter fewer mistakes: 140 instead of 189
+  per 10,000 images.
+- **The second layer matters more when it is small.** Cutting it to 8 filters costs 1.14 points,
+  while cutting the first layer to 8 costs only 0.24.
+- **Dead filters are waste, not a sign of a network that is too large.** The best network has the
+  most of them, on average 8 of 64 in the second layer.
+- **The price is paid in training.** The largest network needs almost twice as long per epoch as
+  the baseline. Classifying one image takes a fraction of a millisecond in every variant.
+- **Parameters do not determine the time.** 32 + 32 has fewer parameters than 16 + 64 but trains
+  no faster, because first-layer filters are applied in 676 places of the image and second-layer
+  filters in only 121.
+- **One run is not enough.** The same baseline network scored anywhere from 97.69% to 98.38%
+  depending on the random start, which is more than most of the differences in the table.
+
+The rest of this README keeps the 16 + 32 network: it is easier to look inside, and 98% is enough
+for that purpose.
 
 ## Experiment: Adam vs. plain SGD
 
