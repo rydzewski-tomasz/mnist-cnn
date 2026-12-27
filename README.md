@@ -200,8 +200,50 @@ Times come from a laptop CPU that was also doing other work. They are approximat
 - **One run is not enough.** The same baseline network scored anywhere from 97.69% to 98.38%
   depending on the random start, which is more than most of the differences in the table.
 
-The rest of this README keeps the 16 + 32 network: it is easier to look inside, and 98% is enough
-for that purpose.
+## Study: how large should the filters be?
+
+```bash
+uv run python scripts/study_filter_sizes.py  # 70 training runs, about 40 minutes
+```
+
+The setup is the same as above, with 10 runs per network, but now the number of filters stays at
+16 + 32 and their size changes. Larger filters get a frame of zeros around their input, so the
+feature maps keep their size and only the area seen by a filter differs.
+
+Two extremes are included. A 1x1 filter sees a single pixel without its neighbors. A filter as large
+as the whole image fits in only one place, so it is the same as a neuron connected to all pixels:
+that network (784 pixels, 16 neurons, 10 scores) has no convolutions at all.
+
+| Filter sizes | Parameters | Mean accuracy | Spread | Min - max | Mistakes per 10,000 | Dead filters (mean) | One epoch |
+|---|---|---|---|---|---|---|---|
+| whole image | 12,730 | 92.72% | 0.32% | 92.28 - 93.36% | 728 | 0.1 | 6 s |
+| 1x1 + 3x3 | 12,682 | 97.00% | 0.31% | 96.37 - 97.48% | 300 | 6.2 + 10.1 | 12 s |
+| 3x3 + 3x3 (baseline) | 12,810 | 98.11% | 0.22% | 97.69 - 98.38% | 189 | 0.6 + 2.6 | 12 s |
+| 3x3 + 5x5 | 21,002 | 98.30% | 0.15% | 98.03 - 98.47% | 170 | 0.7 + 2.0 | 14 s |
+| 7x7 + 3x3 | 13,450 | 98.31% | 0.13% | 98.09 - 98.53% | 169 | 0.0 + 1.2 | 13 s |
+| 5x5 + 3x3 | 13,066 | 98.34% | 0.16% | 98.02 - 98.52% | 166 | 0.0 + 1.1 | 12 s |
+| **5x5 + 5x5** | 21,258 | **98.47%** | 0.18% | 98.11 - 98.70% | 153 | 0.0 + 0.5 | 14 s |
+
+**What the results say:**
+
+- **Convolution matters more than any other choice here.** With almost the same number of
+  parameters, the network that looks at the whole image at once makes nearly four times as many
+  mistakes as the baseline. A small filter learns a stroke once and finds it anywhere, while
+  a neuron connected to all pixels has to learn it separately for every position.
+- **Neighboring pixels matter.** With 1x1 filters the first layer cannot detect edges, and the
+  accuracy drops by 1.1 points. On average 6 of its 16 filters are dead, probably because pixels are
+  never negative: a filter whose only weight is negative needs a positive bias to respond at all.
+- **5x5 filters in the first layer are the best deal.** They add 0.23 points for only 256 more
+  parameters. Doubling the number of first-layer filters gave a similar gain for 4,768.
+- **7x7 brings nothing more than 5x5.** Strokes are 2-3 pixels wide, so a 5x5 window probably
+  already covers a stroke with the background on both sides.
+- **Larger filters in the second layer are expensive.** They read 16 feature maps instead of one
+  image, so a similar gain (0.19 points) costs 8,192 parameters.
+- **The winner is not certain.** 5x5 + 5x5 beats 5x5 + 3x3 by 0.13 points, while the uncertainty of
+  that difference is about 0.08.
+
+The other sections of this README use the network with 16 + 32 filters of size 3x3: it is easier to
+look inside, and 98% is enough for that purpose.
 
 ## Experiment: Adam vs. plain SGD
 

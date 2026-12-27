@@ -1,4 +1,4 @@
-"""Measure how long the networks from the filter count study take to train and to use.
+"""Measure how long the networks from both filter studies take to train and to use.
 
 Usage:
     uv run python scripts/measure_speed.py
@@ -10,19 +10,20 @@ import statistics
 import time
 
 import torch
-from study_filter_counts import BATCH_SIZE, LEARNING_RATE, VALIDATION_SIZE, VARIANTS
+from study_filter_counts import VARIANTS as COUNT_VARIANTS
+from study_filter_sizes import VARIANTS as SIZE_VARIANTS
 from torch import nn
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 
-from mnist_cnn.data import get_datasets
-from mnist_cnn.model import DigitCNN
+from mnist_cnn.study import BATCH_SIZE, LEARNING_RATE, split_train_set
 from mnist_cnn.train import train_one_epoch
 
+VARIANTS = COUNT_VARIANTS | SIZE_VARIANTS
 EPOCH_ROUNDS = 3
 SINGLE_IMAGE_RUNS = 500
 
 
-def time_epoch(model: DigitCNN, loader: DataLoader) -> float:
+def time_epoch(model: nn.Module, loader: DataLoader) -> float:
     """Return the duration of one training epoch in seconds."""
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
     start = time.perf_counter()
@@ -32,7 +33,7 @@ def time_epoch(model: DigitCNN, loader: DataLoader) -> float:
 
 
 @torch.no_grad()
-def time_single_image(model: DigitCNN, image: torch.Tensor) -> float:
+def time_single_image(model: nn.Module, image: torch.Tensor) -> float:
     """Return the median time of classifying one image, in milliseconds."""
     model.eval()
     times = []
@@ -44,23 +45,22 @@ def time_single_image(model: DigitCNN, image: torch.Tensor) -> float:
 
 
 def main() -> None:
-    train_set, _ = get_datasets()
-    train_set = Subset(train_set, range(len(train_set) - VALIDATION_SIZE))
+    train_set, _ = split_train_set()
     loader = DataLoader(train_set, batch_size=BATCH_SIZE, shuffle=True)
     image = train_set[0][0].unsqueeze(0)
 
-    epoch_times = {variant: [] for variant in VARIANTS}
+    epoch_times = {name: [] for name in VARIANTS}
     for _ in range(EPOCH_ROUNDS):  # rounds, so that a busy moment does not hit just one variant
-        for variant in VARIANTS:
-            epoch_times[variant].append(time_epoch(DigitCNN(*variant), loader))
+        for name, create_model in VARIANTS.items():
+            epoch_times[name].append(time_epoch(create_model(), loader))
 
-    print("filters  parameters  one epoch  one image")
-    for variant in VARIANTS:
-        model = DigitCNN(*variant)
+    print("variant      parameters  one epoch  one image")
+    for name, create_model in VARIANTS.items():
+        model = create_model()
         parameters = sum(p.numel() for p in model.parameters())
         print(
-            f"{variant[0]:2d} + {variant[1]:2d}  {parameters:10,}  "
-            f"{statistics.median(epoch_times[variant]):7.1f} s  "
+            f"{name:11s}  {parameters:10,}  "
+            f"{statistics.median(epoch_times[name]):7.1f} s  "
             f"{time_single_image(model, image):6.2f} ms"
         )
 
